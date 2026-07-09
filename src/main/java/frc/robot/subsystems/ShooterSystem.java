@@ -1,15 +1,17 @@
-package frc.robot;
+package frc.robot.subsystems;
 
-import com.revrobotics.spark.SparkBase.PersistMode;
-import com.revrobotics.spark.SparkBase.ResetMode;
-import com.revrobotics.spark.SparkClosedLoopController;
-import com.revrobotics.spark.SparkRelativeEncoder;
+// import com.revrobotics.spark.SparkBase.PersistMode;
+// import com.revrobotics.spark.SparkBase.ResetMode;
+// import com.revrobotics.spark.SparkClosedLoopController;
+// import com.revrobotics.spark.SparkRelativeEncoder;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.config.SparkMaxConfig;
+import com.revrobotics.PersistMode;
+import com.revrobotics.ResetMode;
 
 
-import edu.wpi.first.wpilibj.motorcontrol.Spark;
+// import edu.wpi.first.wpilibj.motorcontrol.Spark;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 
@@ -19,10 +21,10 @@ public class ShooterSystem extends SubsystemBase{
  private final SparkMax AgitatorMotor = new SparkMax(4,MotorType.kBrushless);
 
  public ShooterSystem(){
-    com.revrobotics.spark.config.SparkMaxConfig followConfig = new com.revrobotics.spark.config.SparkMaxConfig();
+    SparkMaxConfig followConfig = new SparkMaxConfig();
     followConfig.follow(Shootercontrolld, true);
 
-    Shootercontrolfol.configure( followConfig);
+    Shootercontrolfol.configure(followConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
     
  }
  
