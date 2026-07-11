@@ -6,12 +6,14 @@ public class IntakeSystem extends SubsystemBase{
     private final SparkMax intakeMotor;
 
     public IntakeSystem(){
-        intakeMotor = new SparkMax(1, SparkMax.MotorType.kBrushless);
+        intakeMotor = new SparkMax(1, SparkMax.MotorType.kBrushless);  //intake馬達
 
     }
+    //intake啟動馬達速度
     public void runIntake(double speed){
-        intakeMotor.set(speed);
+        intakeMotor.set(speed);  //intake馬達速度
     }
+    //關閉intake
     public void stopIntake(){
         intakeMotor.set(0);
     }

@@ -14,30 +14,26 @@ package frc.robot;
  */
 public final class Constants {
   public static class DriveConstants {
-    public static final int kLeftMotorPort = 2;
-    public static final int kLeftFollowerMotorPort = 1;
-    public static final int kRightMotorPort = 4;
-    public static final int kRightFollowerMotorPort = 3;
-    public static final int kDriverControllerPort = 0;  
-    
-  
-  
-    public static final int kIntakeMotorId = 5;
-    public static final int kSensorDiochannel = 0;
-
-    public static final double kIntakespeed = 0.5;
-    public static final double kouttakespeed = -0.5;
-
+    public static final int kLeftMotorPort = 2;  //左主馬達腳位
+    public static final int kLeftFollowerMotorPort = 1;  //左跟隨馬達腳位
+    public static final int kRightMotorPort = 4;  //右主馬達腳位
+    public static final int kRightFollowerMotorPort = 3;  //右跟隨馬達腳位
+    public static final int kDriverControllerPort = 0;   //搖桿在電腦usb連接埠
     
   }
-  public static class ShooterContants {
-    public static final int kAgitator = 6;
-    public static final int kShootercontrolL = 7;
-    public static final int kShootercontrolF = 8;
+  public static class IntakeConstants {
+    public static final int kIntakeMotorId = 5;  //intake canid
+    public static final int kSensorDiochannel = 0;  //roborio Dio腳位
+    }
+
+
     
-    public static final double kAgitatorspeed = 1;
-    public static final double kShootercontrolLspeed = 0.7;
-    public static final double kShootercontrolFspeed = 0.7;
+  
+  public static class ShooterContants {
+    public static final int kAgitator = 6;  //擾動馬達腳位
+    public static final int kShootercontrolL = 7;  //主shooter馬達腳位
+    public static final int kShootercontrolF = 8;  //跟隨shooter馬達腳位
+    
 
 
   }
