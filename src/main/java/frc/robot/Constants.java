@@ -24,17 +24,33 @@ public final class Constants {
   public static class IntakeConstants {
     public static final int kIntakeMotorId = 5;  //intake canid
     public static final int kSensorDiochannel = 0;  //roborio Dio腳位
-    }
+    public static final int kArmLd = 11;
+    public static final int kArmFw = 12;
+
+    public static final double kIntakeMotorSpeed = 0.7;  //intake canid
+    public static final double kOutakeMotorSpeed = -0.7;
+    public static final double kArmUpSpeed = 1;
+    public static final double kArmDownSpeed = -1;
+
+  }
 
 
     
   
   public static class ShooterContants {
     public static final int kAgitator = 6;  //擾動馬達腳位
-    public static final int kShootercontrolL = 7;  //主shooter馬達腳位
-    public static final int kShootercontrolF = 8;  //跟隨shooter馬達腳位
-    
+    public static final int kControlL = 7;  //主control馬達腳位
+    public static final int kControlF = 8;  //跟隨control馬達腳位
+    public static final int kshooterLeader = 9;  //主shooter
+    public static final int kshooterFollow = 10;  //跟隨shooter
 
-
-  }
+    public static final double kAgitatSpeed = 1;
+    public static final double kControlLSpeed = 1;
+    public static final double kHightSpeed = 1;
+    public static final double kMediumSpeed = 0.7;
+    public static final double kSlowSpeed = 0.5;
+    public static final double kOutSpeed = -0.5;
+    public static final double kAgitatOutSpeed = -1;
+    public static final double kControlLOutSpeed = -1;
+    }
 }

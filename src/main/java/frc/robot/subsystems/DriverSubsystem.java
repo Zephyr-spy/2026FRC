@@ -12,6 +12,7 @@ import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
+
 public class DriverSubsystem extends SubsystemBase {
 
     private final SparkMax m_leftMotor = new SparkMax(DriveConstants.kLeftMotorPort, MotorType.kBrushless);  //左前底盤馬達
@@ -33,7 +34,7 @@ public class DriverSubsystem extends SubsystemBase {
         rightFollowerConfig.follow(m_rightMotor);  //右馬達跟隨
         
 
-        leftConfig.inverted(true);  //左馬達反轉
+        leftConfig.inverted(true);  //左馬達反轉 
         
        //重置馬達預設值,將設定燒進馬達控制器
         m_leftMotor.configure(leftConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);  
@@ -43,7 +44,14 @@ public class DriverSubsystem extends SubsystemBase {
 
     }
 
-    //坦克控制模式
+    
+    /**
+     * 坦克控制模式
+     * @param leftSpeed 左速度
+     * @param rightSpeed
+     * @param rightFollowSpeed
+     * @param leftFollowSpeed
+     */
     public void tankDrive(double leftSpeed, double rightSpeed, double rightFollowSpeed, double leftFollowSpeed) {
         m_drive.tankDrive(leftSpeed, rightSpeed);
     }
