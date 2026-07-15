@@ -72,7 +72,7 @@ public class RobotContainer {
                                           Constants.ShooterContants.kAgitatOutSpeed);
           m_shooter.runShooter(Constants.ShooterContants.kOutSpeed);
         },
-        ()-> m_shooter.stopAll()
+        ()-> m_shooter.stopAll() 
       )
     );
 
