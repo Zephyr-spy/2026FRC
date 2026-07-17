@@ -57,23 +57,17 @@ public class RobotContainer {
         ()-> m_intake.stopIntake()
       )
     );
-    //按X射球
-    m_driverController.x().whileTrue(
-      m_shooter.runEnd(
-        ()-> m_shooter.runControlWithAgtator(Constants.ShooterContants.kAgitatSpeed,Constants.ShooterContants.kControlLSpeed),
-        ()-> m_shooter.stopAll()
-      )
+
+    m_driverController.leftTrigger().whileTrue(
+       m_shooter.setStatus(ShooterSystem.ShooterStatus.MEDIUM)
     );
-    //按Y射球馬達反轉(防卡球)
-    m_driverController.y().whileTrue(
-      m_shooter.runEnd(
-        ()->{
-          m_shooter.runControlWithAgtator(Constants.ShooterContants.kControlLOutSpeed,
-                                          Constants.ShooterContants.kAgitatOutSpeed);
-          m_shooter.runShooter(Constants.ShooterContants.kOutSpeed);
-        },
-        ()-> m_shooter.stopAll() 
-      )
+
+    m_driverController.rightTrigger().whileTrue(
+      m_shooter.setStatus(ShooterSystem.ShooterStatus.HIGH)
+    );
+      
+    m_driverController.rightBumper().whileTrue(
+      m_shooter.setStatus(ShooterSystem.ShooterStatus.SLOW)
     );
 
     m_driverController.pov(0).whileTrue(
@@ -88,9 +82,7 @@ public class RobotContainer {
         ()-> m_intake.stopArm()
       ) //Arm down
     );
-
-    
-  }
+}
   public Command getAutonomousCommand(){
     return null;
   }
