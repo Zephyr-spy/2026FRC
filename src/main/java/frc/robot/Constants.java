@@ -4,6 +4,12 @@
 
 package frc.robot;
 
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.kinematics.DifferentialDriveKinematics;
+import edu.wpi.first.math.util.Units;
+
+
 /**
  * The Constants class provides a convenient place for teams to hold robot-wide numerical or boolean
  * constants. This class should not be used for any other purpose. All constants should be declared
@@ -20,6 +26,25 @@ public final class Constants {
     public static final int kRightFollowerMotorPort = 3;  //右跟隨馬達腳位
     public static final int kDriverControllerPort = 0;   //搖桿在電腦usb連接埠
     
+    public static final double kTrackWidth = Units.inchesToMeters(20.5); // 0.5207 m
+    public static final DifferentialDriveKinematics kDifferentialDriveKinematics = 
+      new DifferentialDriveKinematics(kTrackWidth); 
+    
+  }
+  public static class AimConstants {
+    public static final Pose2d BLUE_POSE2D = new Pose2d(4.625, 4.03, new Rotation2d());
+    public static final Pose2d RED_POSE2D = new Pose2d(11.925, 4.03, new Rotation2d());
+
+    public static final double DELIVER_DIS = 4.0;
+
+    public static final double kAllowErrDeg = 0.5;
+    public static final double kAllowErrM = 0.3;
+
+    public static final double kAimP = 0.1;
+    public static final double kAimI = 0.0;
+    public static final double kAimD = 0.01;
+
+    public static final double kS = 0.01;  
   }
   public static class IntakeConstants {
     public static final int kIntakeMotorId = 5;  //intake canid

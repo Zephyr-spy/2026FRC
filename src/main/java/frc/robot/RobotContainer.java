@@ -28,17 +28,7 @@ public class RobotContainer {
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
     // Configure the trigger bindings
-    m_driverSubystem.setDefaultCommand(
-      new RunCommand(
-        () -> {
-          m_driverSubystem.arcadeDrive(
-            -m_driverController.getLeftY(),
-            m_driverController.getRightX()
-          );
-        },
-       m_driverSubystem
-      )  
-    );
+    private final DriverSubsystem tank = new DriverSubsystem();
       
     
       configureBindings();
