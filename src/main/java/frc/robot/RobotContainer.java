@@ -4,13 +4,22 @@
 
 package frc.robot;
 
+// import frc.robot.LimelightHelpers.LimelightTarget_Barcode;
 import frc.robot.subsystems.DriverSubsystem;
 import frc.robot.subsystems.IntakeSystem;
 import frc.robot.subsystems.ShooterSystem;
+import frc.robot.subsystems.ShooterSystem.ShooterStatus;
+import edu.wpi.first.math.filter.SlewRateLimiter;
+import edu.wpi.first.wpilibj.XboxController;
 // import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.RunCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+import edu.wpi.first.math.MathUtil;
+// import edu.wpi.first.math.kinematics.ChassisSpeeds;
+// import edu.wpi.first.math.kinematics.DifferentialDriveWheelPositions;
+// import edu.wpi.first.math.kinematics.DifferentialDriveWheelSpeeds;
+// import edu.wpi.first.wpilibj.DriverStation;
 
 
 /**
@@ -20,18 +29,40 @@ import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
  * subsystems, commands, and trigger mappings) should be declared here.
  */
 public class RobotContainer {
-  private final DriverSubsystem m_driverSubystem = new DriverSubsystem();
+  // private final DriverSubsystem m_driverSystem = new DriverSubsystem();
   private final IntakeSystem m_intake = new IntakeSystem();
-  private final ShooterSystem m_shooter = new ShooterSystem();
-      
+  // private final ShooterSystem m_shooter = new ShooterSystem();
+  private final DriverSubsystem tank = new DriverSubsystem();
+  private final SlewRateLimiter linearLimiter = new SlewRateLimiter(3.0);
+  private final SlewRateLimiter angularLimiter = new SlewRateLimiter(2.0);
+  
+  private final ShooterSystem shooter = new ShooterSystem();
+  
   private final CommandXboxController m_driverController = new CommandXboxController(0);  
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
     // Configure the trigger bindings
-    private final DriverSubsystem tank = new DriverSubsystem();
-      
-    
-      configureBindings();
+    tank.setDefaultCommand(
+      new RunCommand(
+        () -> tank.drive(
+          -Constants.DriveConstants.kNoramlLinearVelocityScale * linearLimiter.calculate(
+            MathUtil.applyDeadband(
+              m_driverController.getLeftY(),
+              Constants.OIConstants.kDeadZone
+            )
+        ),
+          -Constants.DriveConstants.kNoramlAngularVelocityScale * angularLimiter.calculate(
+            MathUtil.applyDeadband(
+              m_driverController.getRightX(),
+              Constants.OIConstants.kDeadZone
+            )
+          )
+      ),
+      tank
+    )
+  );
+  shooter.setDefaultCommand(shooter.setStatus(ShooterStatus.STOP));
+  configureBindings();
     }
 
   private void configureBindings(){
@@ -49,15 +80,15 @@ public class RobotContainer {
     );
 
     m_driverController.leftTrigger().whileTrue(
-       m_shooter.setStatus(ShooterSystem.ShooterStatus.MEDIUM)
+      shooter.setStatus(ShooterSystem.ShooterStatus.MEDIUM)
     );
 
     m_driverController.rightTrigger().whileTrue(
-      m_shooter.setStatus(ShooterSystem.ShooterStatus.HIGH)
+    shooter.setStatus(ShooterSystem.ShooterStatus.HIGH)
     );
       
     m_driverController.rightBumper().whileTrue(
-      m_shooter.setStatus(ShooterSystem.ShooterStatus.SLOW)
+    shooter.setStatus(ShooterSystem.ShooterStatus.SLOW)
     );
 
     m_driverController.pov(0).whileTrue(

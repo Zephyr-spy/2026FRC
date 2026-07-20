@@ -30,7 +30,44 @@ public final class Constants {
     public static final DifferentialDriveKinematics kDifferentialDriveKinematics = 
       new DifferentialDriveKinematics(kTrackWidth); 
     
+    public static final double kFreeAngularVelocityRadPerSec = 
+        TankSideConstants.kWheelFreeSpeedMps / (kTrackWidth / 2);
+
+    public static final double kHighAngularVelocityLimitRadPerSec = 4.0 * Math.PI; // rad/s
+    public static final double kLowAngularVelocityLimitRadPerSec = 2.0 * Math.PI; // rad/s
+    public static final double kLinearVelocityLimitMps = 4.5; // m/s
+
+    public static final double kNoramlLinearVelocityScale = 1.0;
+    public static final double kNoramlAngularVelocityScale = 1.0;
+
+        
   }
+public static final class OIConstants {
+      public static final double kDeadZone = 0.05;
+    }
+public static final class TankSideConstants {
+    public static final double kGearRatio = (50.0 * 45.0) / (14.0 * 19.0);
+    public static final double kWheelDiameter = Units.inchesToMeters(6.0); // 0.1524 m
+
+    public static final double kDrivePositionConversionFactor = 
+        (kWheelDiameter * Math.PI) / kGearRatio;
+    public static final double kDriveVelocityConversionFactor = 
+        kDrivePositionConversionFactor / 60.0;
+
+    public static final double kWheelFreeSpeedMps = 
+        MotorConstants.kNEO1650FreeSpeedRpm * kDriveVelocityConversionFactor;
+
+        // non test
+    public static final double kDriveP = 0.1;
+    public static final double kDriveI = 0.0;
+    public static final double kDriveD = 0.0;
+}
+  public static final class MotorConstants {
+    public static final double kNEO1650FreeSpeedRpm = 5676.0;
+    public static final double kNEO550FreeSpeedRpm = 11000.0;
+    public static final double kNEOVortexFreeSpeedRpm = 6784.0;
+    public static final double kCimFreeSpeedRpm = 5310.0;
+    }
   public static class AimConstants {
     public static final Pose2d BLUE_POSE2D = new Pose2d(4.625, 4.03, new Rotation2d());
     public static final Pose2d RED_POSE2D = new Pose2d(11.925, 4.03, new Rotation2d());
@@ -45,6 +82,10 @@ public final class Constants {
     public static final double kAimD = 0.01;
 
     public static final double kS = 0.01;  
+  }
+  public static final class FieldConstants {
+        public static final double kFieldLength = 16.5354;
+        public static final double kFieldWidth = 8.001;
   }
   public static class IntakeConstants {
     public static final int kIntakeMotorId = 5;  //intake canid

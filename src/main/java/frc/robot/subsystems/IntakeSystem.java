@@ -20,7 +20,11 @@ public class IntakeSystem extends SubsystemBase{
 
         ArmConfig.inverted(true);
 
-        ArmLdMotor.configure(ArmConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        ArmLdMotor.configure(
+        ArmConfig, 
+        ResetMode.kResetSafeParameters, 
+        PersistMode.kPersistParameters
+        );
     }
     //intake啟動馬達速度
     public void runIntake(double speed){

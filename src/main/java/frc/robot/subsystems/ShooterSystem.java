@@ -14,8 +14,8 @@ import frc.robot.Constants;
 
 
 public class ShooterSystem extends SubsystemBase{
-   private final SparkMax controlld = new SparkMax(5,MotorType.kBrushless);  //shooter控制
-   private final SparkMax controlfol = new SparkMax(6,MotorType.kBrushless);  //shooter控制的Follow
+   private final SparkMax controlld = new SparkMax(Constants.ShooterContants.kControlL,MotorType.kBrushless);  //shooter控制
+   private final SparkMax controlfol = new SparkMax(Constants.ShooterContants.kControlF,MotorType.kBrushless);  //shooter控制的Follow
    private final SparkMax AgitatorMotor = new SparkMax(Constants.ShooterContants.kAgitator,MotorType.kBrushless);  //球的擾動馬達
    private final SparkMax shooterLeaderMotor = new SparkMax(Constants.ShooterContants.kshooterLeader,MotorType.kBrushless);
    private final SparkMax shooterFollowMotor = new SparkMax(Constants.ShooterContants.kshooterFollow,MotorType.kBrushless);  //球的擾動馬達
@@ -60,7 +60,9 @@ public class ShooterSystem extends SubsystemBase{
    public ShooterSystem(){
       SparkMaxConfig followConfig = new SparkMaxConfig();  //宣告shooter配置檔
       SparkMaxConfig shooterConfig = new SparkMaxConfig();
-   
+      
+      this.status = ShooterStatus.STOP;
+      
       followConfig.follow(controlfol, true);  //shooter follow馬達反轉
       shooterConfig.follow(shooterFollowMotor, true);
    
@@ -102,6 +104,7 @@ public class ShooterSystem extends SubsystemBase{
       AgitatorMotor.set(this.status.getShooterSpeed());
    }  
 
+   
    public Command setStatus(ShooterStatus status) {
       return runEnd(
          () -> this.setShooter(status),
