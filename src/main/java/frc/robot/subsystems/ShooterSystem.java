@@ -66,10 +66,16 @@ public class ShooterSystem extends SubsystemBase{
       followConfig.follow(controlfol, true);  //shooter follow馬達反轉
       shooterConfig.follow(shooterFollowMotor, true);
    
-      controlld.configure(followConfig, 
+      controlld.configure(
+         followConfig, 
          ResetMode.kResetSafeParameters, 
-            PersistMode.kPersistParameters);
-      shooterLeaderMotor.configure(shooterConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+         PersistMode.kPersistParameters
+      );
+      shooterLeaderMotor.configure(
+         shooterConfig, 
+         ResetMode.kResetSafeParameters, 
+         PersistMode.kPersistParameters
+      );
    }
  
    /**
@@ -92,6 +98,7 @@ public class ShooterSystem extends SubsystemBase{
    public ShooterStatus getShooter(){
       return this.status;
    }
+   
    public void stopAll() {
       AgitatorMotor.set(0.0);
       controlld.set(0.0);

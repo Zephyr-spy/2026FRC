@@ -20,10 +20,10 @@ import edu.wpi.first.math.util.Units;
  */
 public final class Constants {
   public static class DriveConstants {
-    public static final int kLeftMotorPort = 2;  //左主馬達腳位
-    public static final int kLeftFollowerMotorPort = 1;  //左跟隨馬達腳位
-    public static final int kRightMotorPort = 4;  //右主馬達腳位
-    public static final int kRightFollowerMotorPort = 3;  //右跟隨馬達腳位
+    public static final int kLeftMotorPort = 1;  //左主馬達腳位
+    public static final int kLeftFollowerMotorPort = 2;  //左跟隨馬達腳位
+    public static final int kRightMotorPort = 3;  //右主馬達腳位
+    public static final int kRightFollowerMotorPort = 4;  //右跟隨馬達腳位
     public static final int kDriverControllerPort = 0;   //搖桿在電腦usb連接埠
     
     public static final double kTrackWidth = Units.inchesToMeters(20.5); // 0.5207 m
@@ -88,10 +88,10 @@ public static final class TankSideConstants {
         public static final double kFieldWidth = 8.001;
   }
   public static class IntakeConstants {
-    public static final int kIntakeMotorId = 5;  //intake canid
+    public static final int kIntakeMotorId = 11  ;  //intake 
     public static final int kSensorDiochannel = 0;  //roborio Dio腳位
-    public static final int kArmLd = 11;
-    public static final int kArmFw = 12;
+    public static final int kArmLd = 9;
+    public static final int kArmFw = 10;
 
     public static final double kIntakeMotorSpeed = 0.7;  //intake canid
     public static final double kOutakeMotorSpeed = -0.7;
@@ -104,11 +104,11 @@ public static final class TankSideConstants {
     
   
   public static class ShooterContants {
-    public static final int kAgitator = 6;  //擾動馬達腳位
+    public static final int kAgitator = 12;  //擾動馬達腳位
     public static final int kControlL = 7;  //主control馬達腳位
     public static final int kControlF = 8;  //跟隨control馬達腳位
-    public static final int kshooterLeader = 9;  //主shooter
-    public static final int kshooterFollow = 10;  //跟隨shooter
+    public static final int kshooterLeader = 5;  //主shooter
+    public static final int kshooterFollow = 6;  //跟隨shooter
 
     public static final double kAgitatSpeed = 1;
     public static final double kControlLSpeed = 1;

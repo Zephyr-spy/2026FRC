@@ -4,8 +4,7 @@
 
 package frc.robot;
 
-// import frc.robot.LimelightHelpers.LimelightTarget_Barcode;
-import frc.robot.subsystems.DriverSubsystem;
+import frc.robot.AimPID.AimCommand;
 import frc.robot.subsystems.IntakeSystem;
 import frc.robot.subsystems.ShooterSystem;
 import frc.robot.subsystems.ShooterSystem.ShooterStatus;
@@ -103,7 +102,12 @@ public class RobotContainer {
         ()-> m_intake.stopArm()
       ) //Arm down
     );
-}
+    m_driverController.x().whileTrue(
+      new AimCommand(tank, m_driverController)
+    );
+    
+  }
+
   public Command getAutonomousCommand(){
     return null;
   }
