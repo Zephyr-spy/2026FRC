@@ -33,12 +33,12 @@ public final class Constants {
     public static final double kFreeAngularVelocityRadPerSec = 
         TankSideConstants.kWheelFreeSpeedMps / (kTrackWidth / 2);
 
-    public static final double kHighAngularVelocityLimitRadPerSec = 4.0 * Math.PI; // rad/s
-    public static final double kLowAngularVelocityLimitRadPerSec = 2.0 * Math.PI; // rad/s
-    public static final double kLinearVelocityLimitMps = 4.5; // m/s
+    public static final double kHighAngularVelocityLimitRadPerSec = 10.0 * Math.PI; // rad/s
+    public static final double kLowAngularVelocityLimitRadPerSec = 7.0 * Math.PI; // rad/s
+    public static final double kLinearVelocityLimitMps = 10; // m/s
 
     public static final double kNoramlLinearVelocityScale = 1.0;
-    public static final double kNoramlAngularVelocityScale = 1.0;
+    public static final double kNoramlAngularVelocityScale = 0.7;
 
         
   }
@@ -93,10 +93,10 @@ public static final class TankSideConstants {
     public static final int kArmLd = 9;
     public static final int kArmFw = 10;
 
-    public static final double kIntakeMotorSpeed = 0.7;  //intake canid
-    public static final double kOutakeMotorSpeed = -0.7;
-    public static final double kArmUpSpeed = 1;
-    public static final double kArmDownSpeed = -1;
+    public static final double kIntakeMotorSpeed = -0.7;  //intake 
+    public static final double kOutakeMotorSpeed = 0.7;
+    public static final double kArmUpSpeed = 0.2;
+    public static final double kArmDownSpeed = -0.2;
 
   }
 

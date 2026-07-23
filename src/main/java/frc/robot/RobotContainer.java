@@ -35,7 +35,9 @@ public class RobotContainer {
   private final SlewRateLimiter linearLimiter = new SlewRateLimiter(3.0);
   private final SlewRateLimiter angularLimiter = new SlewRateLimiter(2.0);
   
-  private final ShooterSystem shooter = new ShooterSystem();
+  private final ShooterSystem shooter = new ShooterSystem(
+    () -> tank.getTargetDistanse()
+  );
   
   private final CommandXboxController m_driverController = new CommandXboxController(0);  
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
@@ -65,30 +67,27 @@ public class RobotContainer {
     }
 
   private void configureBindings(){
-    //按A吸球
-    m_driverController.a().whileTrue(
+    //吸球
+    m_driverController.leftTrigger().whileTrue(
       m_intake.runEnd(()->m_intake.runIntake(Constants.IntakeConstants.kIntakeMotorSpeed)
         ,()-> m_intake.stopIntake())
     );
     //按B吐球
-    m_driverController.b().whileTrue(
+    m_driverController.y().whileTrue(
       m_intake.runEnd(
         ()-> m_intake.runIntake(Constants.IntakeConstants.kOutakeMotorSpeed),
         ()-> m_intake.stopIntake()
       )
     );
 
-    m_driverController.leftTrigger().whileTrue(
-      shooter.setStatus(ShooterSystem.ShooterStatus.MEDIUM)
-    );
 
     m_driverController.rightTrigger().whileTrue(
-    shooter.setStatus(ShooterSystem.ShooterStatus.HIGH)
+      shooter.setStatus(ShooterSystem.ShooterStatus.SHOOT)
     );
       
-    m_driverController.rightBumper().whileTrue(
-    shooter.setStatus(ShooterSystem.ShooterStatus.SLOW)
-    );
+    // m_driverController.rightBumper().whileTrue(
+    // shooter.setStatus(ShooterSystem.ShooterStatus.SLOW)
+    // );
 
     m_driverController.pov(0).whileTrue(
       m_intake.runEnd(

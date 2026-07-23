@@ -1,47 +1,62 @@
 package frc.robot.subsystems;
 
 
+import com.revrobotics.spark.FeedbackSensor;
+import com.revrobotics.spark.SparkClosedLoopController;
+import com.revrobotics.spark.SparkFlex;
 import com.revrobotics.spark.SparkMax;
+import com.revrobotics.spark.SparkBase.ControlType;
+// import com.revrobotics.spark.SparkRelativeEncoder;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
-import com.revrobotics.spark.config.SparkMaxConfig;
+import com.revrobotics.spark.config.SparkFlexConfig;
+// import com.revrobotics.spark.config.SparkMaxConfig;
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
+
+import java.util.function.DoubleSupplier;
+
 import com.revrobotics.PersistMode;
+import com.revrobotics.RelativeEncoder;
 import com.revrobotics.ResetMode;
 
-
+import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
 
 
 public class ShooterSystem extends SubsystemBase{
-   private final SparkMax controlld = new SparkMax(Constants.ShooterContants.kControlL,MotorType.kBrushless);  //shooter控制
-   private final SparkMax controlfol = new SparkMax(Constants.ShooterContants.kControlF,MotorType.kBrushless);  //shooter控制的Follow
-   private final SparkMax AgitatorMotor = new SparkMax(Constants.ShooterContants.kAgitator,MotorType.kBrushless);  //球的擾動馬達
-   private final SparkMax shooterLeaderMotor = new SparkMax(Constants.ShooterContants.kshooterLeader,MotorType.kBrushless);
-   private final SparkMax shooterFollowMotor = new SparkMax(Constants.ShooterContants.kshooterFollow,MotorType.kBrushless);  //球的擾動馬達
+   private final SparkFlex controlld = new SparkFlex(Constants.ShooterContants.kControlL,MotorType.kBrushless);
+   private final SparkFlex controlfol = new SparkFlex(Constants.ShooterContants.kControlF,MotorType.kBrushless);
+   private final SparkMax AgitatorMotor = new SparkMax(Constants.ShooterContants.kAgitator,MotorType.kBrushless);  
+   private final SparkFlex shooterLMotor = new SparkFlex(Constants.ShooterContants.kshooterLeader,MotorType.kBrushless);
+   private final SparkFlex shooterFMotor = new SparkFlex(Constants.ShooterContants.kshooterFollow,MotorType.kBrushless);
+
+   private final SparkClosedLoopController controller;
+   private final RelativeEncoder encoder;
+
+   private final InterpolatingDoubleTreeMap map;
+   private final DoubleSupplier disGetter;
    
    private ShooterStatus status;
    public enum ShooterStatus{
-      HIGH(Constants.ShooterContants.kHightSpeed),
-      MEDIUM(Constants.ShooterContants.kMediumSpeed),
-      SLOW(Constants.ShooterContants.kSlowSpeed),
-      OUT(Constants.ShooterContants.kControlLOutSpeed),
-      STOP(0);
+      SHOOT(
+         Constants.ShooterContants.kAgitatSpeed,
+         Constants.ShooterContants.kControlLSpeed
+         
+      ),
+      OUT(
+         Constants.ShooterContants.kAgitatOutSpeed,
+         Constants.ShooterContants.kControlLOutSpeed
+      ),
+      STOP(-0.4, 0);
 
-      private final double shooterSpeed;
+      
       private final double agitatorSpeed;
       private final double controlSpeed;
 
-      ShooterStatus(double Shooterspeed, double Agitatorspeed, double Controlspeed){
-         this.shooterSpeed = Shooterspeed;
+      ShooterStatus(double Agitatorspeed, double Controlspeed){
          this.agitatorSpeed = Agitatorspeed;
          this.controlSpeed = Controlspeed;
-      }
-
-      ShooterStatus(double Shooterspeed) {
-         this.shooterSpeed = Shooterspeed;
-         this.agitatorSpeed = Constants.ShooterContants.kAgitatSpeed;
-         this.controlSpeed = Constants.ShooterContants.kControlLSpeed;
       }
 
 
@@ -53,29 +68,83 @@ public class ShooterSystem extends SubsystemBase{
           return controlSpeed;
       }
 
-      public double getShooterSpeed() {
-          return shooterSpeed;
-      }
+
+
    }
-   public ShooterSystem(){
-      SparkMaxConfig followConfig = new SparkMaxConfig();  //宣告shooter配置檔
-      SparkMaxConfig shooterConfig = new SparkMaxConfig();
-      
+   public ShooterSystem(DoubleSupplier disGetter){
+      SparkFlexConfig followConfig = new SparkFlexConfig();  //宣告shooter配置檔
+      SparkFlexConfig controlConfig = new SparkFlexConfig();
+
+      SparkFlexConfig shooterLConfig = new SparkFlexConfig();
+      SparkFlexConfig shooterFConfig = new SparkFlexConfig();
+
       this.status = ShooterStatus.STOP;
+
+      this.controller = this.shooterLMotor.getClosedLoopController();
+      this.encoder = this.shooterLMotor.getEncoder();
       
-      followConfig.follow(controlfol, true);  //shooter follow馬達反轉
-      shooterConfig.follow(shooterFollowMotor, true);
-   
-      controlld.configure(
+      followConfig
+         .idleMode(IdleMode.kBrake)
+         .follow(controlld, true); 
+
+      controlConfig
+         .inverted(false)
+         .idleMode(IdleMode.kBrake);
+
+      shooterFConfig
+         .idleMode(IdleMode.kCoast)
+         .follow(shooterLMotor, true);
+
+      shooterLConfig
+         .inverted(false)
+         .idleMode(IdleMode.kCoast);
+      
+      shooterLConfig.encoder
+         .positionConversionFactor(1.0)
+         .velocityConversionFactor(1.0);
+
+      shooterLConfig.closedLoop
+         .feedbackSensor(FeedbackSensor.kPrimaryEncoder)
+         .outputRange(-1.0, 1.0)
+         .p(0.0019)
+         .i(0)
+         .d(0.0019)
+         .feedForward
+            .kV(1.0 / Constants.MotorConstants.kNEOVortexFreeSpeedRpm);
+
+      controlfol.configure(
          followConfig, 
          ResetMode.kResetSafeParameters, 
          PersistMode.kPersistParameters
       );
-      shooterLeaderMotor.configure(
-         shooterConfig, 
+
+      controlld.configure(
+         controlConfig, 
          ResetMode.kResetSafeParameters, 
          PersistMode.kPersistParameters
       );
+
+      shooterFMotor.configure(
+         shooterFConfig,
+         ResetMode.kResetSafeParameters,
+         PersistMode.kPersistParameters
+      );
+
+      shooterLMotor.configure(
+         shooterLConfig,
+         ResetMode.kResetSafeParameters,
+         PersistMode.kPersistParameters
+      );
+
+      resetEncoder();
+
+      this.map = new InterpolatingDoubleTreeMap();
+      map.put(2.0, 0.0);
+      map.put(2.5, 0.0);
+      map.put(3.0, 0.0);
+      map.put(3.5, 0.0);
+
+      this.disGetter = disGetter;
    }
  
    /**
@@ -87,6 +156,7 @@ public class ShooterSystem extends SubsystemBase{
       AgitatorMotor.set(Agitatorspeed);  //擾動速度
       controlld.set(Controlspeed);  //Shooter速度  
    }
+
    /**
     * 
     * @param Shooterspeed 1.0 ~ -1.0
@@ -102,13 +172,31 @@ public class ShooterSystem extends SubsystemBase{
    public void stopAll() {
       AgitatorMotor.set(0.0);
       controlld.set(0.0);
-      shooterLeaderMotor.set(0.0);
    }
+
+   public void setRPM(double rpm) {
+      controller.setSetpoint(rpm, ControlType.kVelocity);
+   }
+
+   public double getRPM() {
+      return encoder.getVelocity();
+   }
+
+   public void resetEncoder() {
+      encoder.setPosition(0.0);
+   }
+
    @Override
    public void periodic(){
-      shooterLeaderMotor.set(this.status.getShooterSpeed());
-      controlfol.set(this.status.getShooterSpeed());
-      AgitatorMotor.set(this.status.getShooterSpeed());
+      controlfol.set(this.status.getControlSpeed());
+      AgitatorMotor.set(this.status.getAgitatorSpeed());
+
+
+      if (this.status == ShooterStatus.SHOOT) {
+         setRPM(map.get(disGetter.getAsDouble()));
+      } else {
+         shooterLMotor.stopMotor();
+      }
    }  
 
    
@@ -118,6 +206,4 @@ public class ShooterSystem extends SubsystemBase{
          () -> this.setShooter(ShooterStatus.STOP)
       );
    }
-
-
 }

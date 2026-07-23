@@ -45,7 +45,7 @@ public class DriverSubsystem extends SubsystemBase {
         this.leftSide = new Tank(
             Constants.DriveConstants.kLeftMotorPort,
             Constants.DriveConstants.kLeftFollowerMotorPort,
-            true
+            false
         );
 
         this.righSide = new Tank(
@@ -247,11 +247,8 @@ public class DriverSubsystem extends SubsystemBase {
         } else {
             field.setRobotPose(simPose2d);
         }
-        SmartDashboard.putNumber("Linear", getChassisSpeeds().vxMetersPerSecond);
-        SmartDashboard.putNumber("Angular", getChassisSpeeds().omegaRadiansPerSecond);
-        SmartDashboard.putNumber("PoseX", simPose2d.getX());
-        SmartDashboard.putNumber("PoseY", simPose2d.getY());
-        SmartDashboard.putNumber("Dis", getTargetDistanse());
+        SmartDashboard.putNumber("Left", getWheelPositions().leftMeters);
+        SmartDashboard.putNumber("Right", getWheelPositions().rightMeters);
     }
 
     @Override
