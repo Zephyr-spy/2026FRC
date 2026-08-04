@@ -1,6 +1,8 @@
 package frc.robot;
 
+import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.config.RobotConfig;
+import com.pathplanner.lib.controllers.PPLTVController;
 import com.studica.frc.AHRS;
 import com.studica.frc.AHRS.NavXComType;
 
@@ -58,7 +60,7 @@ public class DriverSubsystem extends SubsystemBase {
             Constants.DriveConstants.kDifferentialDriveKinematics,
             getRotation2d(), 
             leftSide.getPosition(),
-            0, new Pose2d(),
+            leftSide.getPosition(), new Pose2d(),
             VecBuilder.fill(0.1, 0.1, 0.1),
             VecBuilder.fill(0.7, 0.7, 9999999)
         );
@@ -69,7 +71,25 @@ public class DriverSubsystem extends SubsystemBase {
         }catch(Exception e) {
             e.printStackTrace();
         }
+
+        AutoBuilder.configure(
+            this::getPose,
+            this::resetOdometry,
+            this::getChassisSpeeds,
+            (speeds, feedforwards) -> drive(speeds),
+            new PPLTVController(0.02),
+            config,
+            () -> {
+                var alliance = DriverStation.getAlliance();
+                if (alliance.isPresent()) {
+                    return alliance.get() == DriverStation.Alliance.Red;
+                }
+                return false;
+            },
+            this
+        );
     }
+
 
     public Rotation2d getRotation2d() {
         if(RobotBase.isReal()) {
@@ -188,6 +208,10 @@ public class DriverSubsystem extends SubsystemBase {
             Constants.DriveConstants.kDifferentialDriveKinematics.toWheelSpeeds(chassisSpeeds);
         leftSide.setVelocity(wheelSpeeds.leftMetersPerSecond);
         righSide.setVelocity(wheelSpeeds.rightMetersPerSecond);
+
+        SmartDashboard.putNumber("Real Speed", leftSide.getVelocity());
+        SmartDashboard.putNumber("Target Speed", wheelSpeeds.leftMetersPerSecond);
+        SmartDashboard.putNumber("Speed Err", leftSide.getVelocity()-wheelSpeeds.leftMetersPerSecond);
     }
 
     public void zeroHeading() {
@@ -205,9 +229,11 @@ public class DriverSubsystem extends SubsystemBase {
     }
 
     public void visionEstimate() {
+        boolean hasTarget2D = LimelightHelpers.getTV("limelight");
+        SmartDashboard.putBoolean("LL 2D HasTarget", hasTarget2D);
         boolean doRejectUpdate = false;
         LimelightHelpers.SetRobotOrientation(
-            "",
+            "limelight",
             estimator.getEstimatedPosition().getRotation().getDegrees(),
             0.0,
             0.0,
@@ -216,26 +242,33 @@ public class DriverSubsystem extends SubsystemBase {
             0.0
         );
         LimelightHelpers.PoseEstimate limelightEstimate = 
-            LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2("");
+            LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2("limelight");
 
         if (limelightEstimate == null) {
+            SmartDashboard.putString("visionEstimate", "Null");
             return;
         }
         
         if (Math.abs(gyro.getRate()) > 360) {
+            SmartDashboard.putString("visionEstimate", "Rate Out");
             doRejectUpdate = true;
         }
 
         if (limelightEstimate.tagCount == 0) {
+            SmartDashboard.putString("visionEstimate", "No Tag");
             doRejectUpdate = true;
         }
 
         if (!doRejectUpdate) {
+            SmartDashboard.putString("visionEstimate", "Success");
+            estimator.setVisionMeasurementStdDevs(VecBuilder.fill(0.7, 0.7, 9999999));
             estimator.addVisionMeasurement(
                 limelightEstimate.pose,
                 limelightEstimate.timestampSeconds
             );
         }
+
+        SmartDashboard.putBoolean("Reject", doRejectUpdate);
     }
 
     @Override
@@ -243,12 +276,14 @@ public class DriverSubsystem extends SubsystemBase {
         if (RobotBase.isReal()) {
             estimator.update(getRotation2d(), getWheelPositions());
             field.setRobotPose(estimator.getEstimatedPosition());
-            // visionEstimate();
+            visionEstimate();
         } else {
             field.setRobotPose(simPose2d);
         }
         SmartDashboard.putNumber("Left", getWheelPositions().leftMeters);
         SmartDashboard.putNumber("Right", getWheelPositions().rightMeters);
+        SmartDashboard.putNumber("Aim Error", getTargetRotation2d().getDegrees());
+        SmartDashboard.putNumber("Dis", getTargetDistanse());
     }
 
     @Override

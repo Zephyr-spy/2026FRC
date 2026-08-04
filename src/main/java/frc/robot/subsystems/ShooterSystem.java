@@ -19,6 +19,7 @@ import com.revrobotics.RelativeEncoder;
 import com.revrobotics.ResetMode;
 
 import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
@@ -48,7 +49,7 @@ public class ShooterSystem extends SubsystemBase{
          Constants.ShooterContants.kAgitatOutSpeed,
          Constants.ShooterContants.kControlLOutSpeed
       ),
-      STOP(-0.4, 0);
+      STOP(Constants.ShooterContants.kAgitatOutSpeed, 0);
 
       
       private final double agitatorSpeed;
@@ -103,14 +104,16 @@ public class ShooterSystem extends SubsystemBase{
          .positionConversionFactor(1.0)
          .velocityConversionFactor(1.0);
 
+         
+         // 2-1
       shooterLConfig.closedLoop
          .feedbackSensor(FeedbackSensor.kPrimaryEncoder)
          .outputRange(-1.0, 1.0)
-         .p(0.0019)
+         .p(0.0012)
          .i(0)
-         .d(0.0019)
+         .d(0.0)
          .feedForward
-            .kV(1.0 / Constants.MotorConstants.kNEOVortexFreeSpeedRpm);
+            .kV(1.06 / Constants.MotorConstants.kNEOVortexFreeSpeedRpm);
 
       controlfol.configure(
          followConfig, 
@@ -138,11 +141,16 @@ public class ShooterSystem extends SubsystemBase{
 
       resetEncoder();
 
+      // 2-2
       this.map = new InterpolatingDoubleTreeMap();
-      map.put(2.0, 0.0);
-      map.put(2.5, 0.0);
-      map.put(3.0, 0.0);
-      map.put(3.5, 0.0);
+      map.put(2.0, 2500.0);
+      map.put(2.5, 2640.0);
+      map.put(3.0, 3080.0);
+      map.put(3.5, 3160.0);
+      map.put(4.0, 3570.0);
+      map.put(4.5, 3670.0);
+      map.put(5.0, 3710.0);
+      map.put(5.5, 3760.0);
 
       this.disGetter = disGetter;
    }
@@ -188,14 +196,26 @@ public class ShooterSystem extends SubsystemBase{
 
    @Override
    public void periodic(){
-      controlfol.set(this.status.getControlSpeed());
-      AgitatorMotor.set(this.status.getAgitatorSpeed());
+      SmartDashboard.putNumber("RPM Err", getRPM() - map.get(disGetter.getAsDouble()));
+      SmartDashboard.putNumber("Real RPM", getRPM());
+      SmartDashboard.putNumber("Target RPM", map.get(disGetter.getAsDouble()));
+      
 
 
       if (this.status == ShooterStatus.SHOOT) {
          setRPM(map.get(disGetter.getAsDouble()));
+         if (Math.abs(getRPM() - map.get(disGetter.getAsDouble())) < 150.0) {
+            controlld.set(this.status.getControlSpeed());
+            AgitatorMotor.set(this.status.getAgitatorSpeed());
+
+         }else{
+            controlld.stopMotor();
+            AgitatorMotor.stopMotor();
+         }
       } else {
          shooterLMotor.stopMotor();
+         controlld.set(this.status.getControlSpeed());
+         AgitatorMotor.set(this.status.getAgitatorSpeed());
       }
    }  
 
@@ -206,4 +226,6 @@ public class ShooterSystem extends SubsystemBase{
          () -> this.setShooter(ShooterStatus.STOP)
       );
    }
+
+
 }

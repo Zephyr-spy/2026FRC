@@ -2,6 +2,7 @@ package frc.robot.subsystems;
 
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
+import frc.robot.subsystems.ShooterSystem.ShooterStatus;
 
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
@@ -15,15 +16,27 @@ public class IntakeSystem extends SubsystemBase{
     
     SparkMaxConfig ArmLdMotorConfig = new SparkMaxConfig();
     SparkMaxConfig ArmFwMotorConfig = new SparkMaxConfig();
+    
     public IntakeSystem(){
         
-        SparkMaxConfig ArmConfig = new SparkMaxConfig();
-        ArmLdMotorConfig.follow(ArmFwMotor);
+        
+        
+        ArmFwMotorConfig.follow(ArmLdMotor);
 
-        ArmConfig.inverted(true)
+        ArmLdMotorConfig.inverted(true)
                 .idleMode(IdleMode.kBrake);
-        ArmLdMotor.configure(
-        ArmConfig, 
+
+        ArmFwMotorConfig.inverted(true)
+                .idleMode(IdleMode.kBrake);
+        
+                ArmLdMotor.configure(
+        ArmLdMotorConfig, 
+        ResetMode.kResetSafeParameters, 
+        PersistMode.kPersistParameters
+        );
+
+        ArmFwMotor.configure(
+        ArmFwMotorConfig, 
         ResetMode.kResetSafeParameters, 
         PersistMode.kPersistParameters
         );

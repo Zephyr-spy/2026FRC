@@ -8,6 +8,7 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.DifferentialDriveKinematics;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 
 
 /**
@@ -33,12 +34,12 @@ public final class Constants {
     public static final double kFreeAngularVelocityRadPerSec = 
         TankSideConstants.kWheelFreeSpeedMps / (kTrackWidth / 2);
 
-    public static final double kHighAngularVelocityLimitRadPerSec = 10.0 * Math.PI; // rad/s
-    public static final double kLowAngularVelocityLimitRadPerSec = 7.0 * Math.PI; // rad/s
-    public static final double kLinearVelocityLimitMps = 10; // m/s
+    public static final double kHighAngularVelocityLimitRadPerSec = 4.0 * Math.PI; // rad/s
+    public static final double kLowAngularVelocityLimitRadPerSec = 2.0 * Math.PI; // rad/s
+    public static final double kLinearVelocityLimitMps = 2.0; // m/s
 
     public static final double kNoramlLinearVelocityScale = 1.0;
-    public static final double kNoramlAngularVelocityScale = 0.7;
+    public static final double kNoramlAngularVelocityScale = 1.0;
 
         
   }
@@ -46,7 +47,7 @@ public static final class OIConstants {
       public static final double kDeadZone = 0.05;
     }
 public static final class TankSideConstants {
-    public static final double kGearRatio = (50.0 * 45.0) / (14.0 * 19.0);
+    public static final double kGearRatio = (50.0 * 48.0) / (14.0 * 19.0);
     public static final double kWheelDiameter = Units.inchesToMeters(6.0); // 0.1524 m
 
     public static final double kDrivePositionConversionFactor = 
@@ -57,7 +58,7 @@ public static final class TankSideConstants {
     public static final double kWheelFreeSpeedMps = 
         MotorConstants.kNEO1650FreeSpeedRpm * kDriveVelocityConversionFactor;
 
-        // non test
+        // non test 1-1
     public static final double kDriveP = 0.1;
     public static final double kDriveI = 0.0;
     public static final double kDriveD = 0.0;
@@ -74,14 +75,15 @@ public static final class TankSideConstants {
 
     public static final double DELIVER_DIS = 4.0;
 
-    public static final double kAllowErrDeg = 0.5;
+    public static final double kAllowErrDeg = 0.25;
     public static final double kAllowErrM = 0.3;
 
-    public static final double kAimP = 0.1;
+    // 1-2
+    public static final double kAimP = 0.12;
     public static final double kAimI = 0.0;
-    public static final double kAimD = 0.01;
+    public static final double kAimD = 0.0032;
 
-    public static final double kS = 0.01;  
+    public static final double kS = 0.4;  
   }
   public static final class FieldConstants {
         public static final double kFieldLength = 16.5354;
@@ -93,7 +95,7 @@ public static final class TankSideConstants {
     public static final int kArmLd = 9;
     public static final int kArmFw = 10;
 
-    public static final double kIntakeMotorSpeed = -0.7;  //intake 
+    public static final double kIntakeMotorSpeed = -0.75;  //intake 
     public static final double kOutakeMotorSpeed = 0.7;
     public static final double kArmUpSpeed = 0.2;
     public static final double kArmDownSpeed = -0.2;
@@ -110,13 +112,15 @@ public static final class TankSideConstants {
     public static final int kshooterLeader = 5;  //主shooter
     public static final int kshooterFollow = 6;  //跟隨shooter
 
-    public static final double kAgitatSpeed = 1;
-    public static final double kControlLSpeed = 1;
-    public static final double kHightSpeed = 1;
+    public static final double kAgitatSpeed = 1.0;
+    public static final double kControlLSpeed = 0.7;
+    public static final double kHightSpeed = 1.0;
     public static final double kMediumSpeed = 0.7;
     public static final double kSlowSpeed = 0.5;
     public static final double kOutSpeed = -0.5;
-    public static final double kAgitatOutSpeed = -1;
-    public static final double kControlLOutSpeed = -1;
+    public static final double kAgitatOutSpeed = 0.0;
+    public static final double kControlLOutSpeed = -0.7;
+
+    
     }
 }

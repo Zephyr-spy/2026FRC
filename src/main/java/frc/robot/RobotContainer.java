@@ -9,11 +9,25 @@ import frc.robot.subsystems.IntakeSystem;
 import frc.robot.subsystems.ShooterSystem;
 import frc.robot.subsystems.ShooterSystem.ShooterStatus;
 import edu.wpi.first.math.filter.SlewRateLimiter;
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.XboxController;
+import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 // import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.RunCommand;
+import edu.wpi.first.wpilibj2.command.StartEndCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+
+import java.util.concurrent.Delayed;
+
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.auto.NamedCommands;
+
 import edu.wpi.first.math.MathUtil;
 // import edu.wpi.first.math.kinematics.ChassisSpeeds;
 // import edu.wpi.first.math.kinematics.DifferentialDriveWheelPositions;
@@ -30,11 +44,11 @@ import edu.wpi.first.math.MathUtil;
 public class RobotContainer {
   // private final DriverSubsystem m_driverSystem = new DriverSubsystem();
   private final IntakeSystem m_intake = new IntakeSystem();
-  // private final ShooterSystem m_shooter = new ShooterSystem();
   private final DriverSubsystem tank = new DriverSubsystem();
   private final SlewRateLimiter linearLimiter = new SlewRateLimiter(3.0);
   private final SlewRateLimiter angularLimiter = new SlewRateLimiter(2.0);
   
+  private final SendableChooser<Command> autoChooser;
   private final ShooterSystem shooter = new ShooterSystem(
     () -> tank.getTargetDistanse()
   );
@@ -63,25 +77,31 @@ public class RobotContainer {
     )
   );
   shooter.setDefaultCommand(shooter.setStatus(ShooterStatus.STOP));
+  this.autoChooser = AutoBuilder.buildAutoChooser();
+  SmartDashboard.putData("AutoChooser", autoChooser);
+  NamedCommands.registerCommand("Aim", new AimCommand(tank, m_driverController));
+  NamedCommands.registerCommand("Shooter", shooter.setStatus(ShooterStatus.SHOOT));
+
   configureBindings();
     }
 
   private void configureBindings(){
     //吸球
     m_driverController.leftTrigger().whileTrue(
-      m_intake.runEnd(()->m_intake.runIntake(Constants.IntakeConstants.kIntakeMotorSpeed)
+      m_intake.runEnd(
+        ()->m_intake.runIntake(Constants.IntakeConstants.kIntakeMotorSpeed)
         ,()-> m_intake.stopIntake())
     );
     //按B吐球
     m_driverController.y().whileTrue(
       m_intake.runEnd(
-        ()-> m_intake.runIntake(Constants.IntakeConstants.kOutakeMotorSpeed),
-        ()-> m_intake.stopIntake()
-      )
+       ()-> m_intake.runIntake(Constants.IntakeConstants.kOutakeMotorSpeed),
+       () -> m_intake.stopIntake())
     );
 
 
     m_driverController.rightTrigger().whileTrue(
+
       shooter.setStatus(ShooterSystem.ShooterStatus.SHOOT)
     );
       
@@ -104,10 +124,39 @@ public class RobotContainer {
     m_driverController.x().whileTrue(
       new AimCommand(tank, m_driverController)
     );
+
+    m_driverController.a().onTrue(
+      new InstantCommand(
+        () -> tank.resetOdometry(new Pose2d(12.925, 4.03, Rotation2d.k180deg)),
+        tank
+      )
+    );
+
+    m_driverController.y().onTrue(
+      new InstantCommand(
+        () -> {
+          Pose2d point = null;
+          var alliance = DriverStation.getAlliance().orElse(DriverStation.Alliance.Red);
+          if (alliance == DriverStation.Alliance.Blue) {
+            point = new Pose2d(4.9,4.03,Rotation2d.k180deg); // Blue
+          } else {
+            point = new Pose2d(12.9, 4.03, Rotation2d.k180deg); // Red
+          }
+          tank.resetOdometry(point);
+        },
+        tank
+      )
+    );
     
+    m_driverController.b().whileTrue(
+      new RunCommand(
+        () -> tank.drive(new ChassisSpeeds(0.0, 0.0, 0.4)),
+        tank
+      )
+    );
   }
 
   public Command getAutonomousCommand(){
-    return null;
+    return autoChooser.getSelected();
   }
 }

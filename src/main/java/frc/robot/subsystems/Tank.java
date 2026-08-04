@@ -45,7 +45,7 @@ public class Tank {
             .i(Constants.TankSideConstants.kDriveI)
             .d(Constants.TankSideConstants.kDriveD)
             .feedForward
-                .kV(1.0 / Constants.MotorConstants.kNEO1650FreeSpeedRpm);
+                .kV(1.0 / Constants.TankSideConstants.kWheelFreeSpeedMps);
 
         followMotorConfig
             .idleMode(IdleMode.kBrake)
