@@ -109,8 +109,7 @@ public class RobotContainer {
         () -> {
           shooter.setStatus(ShooterSystem.ShooterStatus.SHOOT);
           shooter.setAgitatorStatus(ShooterSystem.AgitatorStatus.RUN);
-        },
-        shooter
+        }
       )
     );
     // m_driverController.rightBumper().whileTrue(
