@@ -41,29 +41,29 @@ public class ShooterSystem extends SubsystemBase{
    private ShooterStatus status;
    public enum ShooterStatus{
       SHOOT(
-         Constants.ShooterContants.kAgitatSpeed,
          Constants.ShooterContants.kControlLSpeed
          
       ),
       OUT(
-         Constants.ShooterContants.kAgitatOutSpeed,
          Constants.ShooterContants.kControlLOutSpeed
       ),
-      STOP(Constants.ShooterContants.kAgitatOutSpeed, 0);
+      STOP( 0);
 
       
-      private final double agitatorSpeed;
       private final double controlSpeed;
 
-      ShooterStatus(double Agitatorspeed, double Controlspeed){
-         this.agitatorSpeed = Agitatorspeed;
+      // ShooterStatus(double Agitatorspeed, double Controlspeed){
+      //    this.agitatorSpeed = Agitatorspeed;
+      //    this.controlSpeed = Controlspeed;
+      // }
+      ShooterStatus(double Controlspeed){
          this.controlSpeed = Controlspeed;
       }
 
 
-      public double getAgitatorSpeed() {
-          return agitatorSpeed;
-      }
+      // public double getAgitatorSpeed() {
+      //     return agitatorSpeed;
+      // }
 
       public double getControlSpeed() {
           return controlSpeed;
@@ -71,6 +71,21 @@ public class ShooterSystem extends SubsystemBase{
 
 
 
+   }
+   private AgitatorStatus agitatorStatus;
+   public enum AgitatorStatus{
+      RUN(Constants.ShooterContants.kAgitatSpeed),
+      AGITATORSTOP(0.0);
+
+      private final double agitatorSpeed;
+
+      AgitatorStatus(double agitatorspeed){
+         this.agitatorSpeed = agitatorspeed;
+      }
+
+      public double getAgitatorSpeed(){
+         return agitatorSpeed;
+      }
    }
    public ShooterSystem(DoubleSupplier disGetter){
       SparkFlexConfig followConfig = new SparkFlexConfig();  //宣告shooter配置檔
@@ -143,14 +158,14 @@ public class ShooterSystem extends SubsystemBase{
 
       // 2-2
       this.map = new InterpolatingDoubleTreeMap();
-      map.put(2.0, 2500.0);
-      map.put(2.5, 2640.0);
-      map.put(3.0, 3080.0);
-      map.put(3.5, 3160.0);
-      map.put(4.0, 3570.0);
-      map.put(4.5, 3670.0);
-      map.put(5.0, 3710.0);
-      map.put(5.5, 3760.0);
+      map.put(2.0, 2600.0);
+      map.put(2.5, 2740.0);
+      map.put(3.0, 3180.0);
+      map.put(3.5, 3260.0);
+      map.put(4.0, 3670.0);
+      map.put(4.5, 3770.0);
+      map.put(5.0, 3810.0);
+      map.put(5.5, 3860.0);
 
       this.disGetter = disGetter;
    }
@@ -160,8 +175,8 @@ public class ShooterSystem extends SubsystemBase{
     * @param Agitatorspeed 1.0 ~ -1.0
     * @param Controlspeed 1.0 ~ -1.0
     */
-   public void runControlWithAgtator(double Agitatorspeed, double Controlspeed){
-      AgitatorMotor.set(Agitatorspeed);  //擾動速度
+   public void runControl( double Controlspeed){
+      // AgitatorMotor.set(Agitatorspeed);  //擾動速度
       controlld.set(Controlspeed);  //Shooter速度  
    }
 
@@ -176,9 +191,16 @@ public class ShooterSystem extends SubsystemBase{
    public ShooterStatus getShooter(){
       return this.status;
    }
+   // public void setAgitatorStatus(AgitatorStatus status){
+   //    this.agitatorStatus = agitatorStatus;
+   // }
+
+   // public ShooterStatus getAgitatorStatus(){
+   //    return this.agitatorStatus;
+   // }
    
    public void stopAll() {
-      AgitatorMotor.set(0.0);
+      // AgitatorMotor.set(0.0);
       controlld.set(0.0);
    }
 
@@ -206,24 +228,36 @@ public class ShooterSystem extends SubsystemBase{
          setRPM(map.get(disGetter.getAsDouble()));
          if (Math.abs(getRPM() - map.get(disGetter.getAsDouble())) < 150.0) {
             controlld.set(this.status.getControlSpeed());
-            AgitatorMotor.set(this.status.getAgitatorSpeed());
+            // AgitatorMotor.set(this.status.getAgitatorSpeed());
 
          }else{
             controlld.stopMotor();
-            AgitatorMotor.stopMotor();
+            // AgitatorMotor.stopMotor();
          }
       } else {
          shooterLMotor.stopMotor();
          controlld.set(this.status.getControlSpeed());
-         AgitatorMotor.set(this.status.getAgitatorSpeed());
+         // AgitatorMotor.set(this.status.getAgitatorSpeed());
       }
-   }  
+     
 
+      if (this.agitatorStatus == AgitatorStatus.RUN){
+         AgitatorMotor.set(AgitatorStatus.RUN.getAgitatorSpeed());
+      }else{
+         AgitatorMotor.set(0.0);
+      }
+   }
    
    public Command setStatus(ShooterStatus status) {
       return runEnd(
          () -> this.setShooter(status),
          () -> this.setShooter(ShooterStatus.STOP)
+      );
+   }
+   public Command setAgitatorStatus(AgitatorStatus agitatorStatus) {
+      return runEnd(
+         () -> this.agitatorStatus = AgitatorStatus.RUN, 
+         () -> this.agitatorStatus = AgitatorStatus.AGITATORSTOP
       );
    }
 

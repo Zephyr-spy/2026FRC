@@ -7,6 +7,7 @@ package frc.robot;
 import frc.robot.AimPID.AimCommand;
 import frc.robot.subsystems.IntakeSystem;
 import frc.robot.subsystems.ShooterSystem;
+import frc.robot.subsystems.IntakeSystem.IntakeStatus;
 import frc.robot.subsystems.ShooterSystem.ShooterStatus;
 import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -43,7 +44,7 @@ import edu.wpi.first.math.MathUtil;
  */
 public class RobotContainer {
   // private final DriverSubsystem m_driverSystem = new DriverSubsystem();
-  private final IntakeSystem m_intake = new IntakeSystem();
+  private final IntakeSystem intake = new IntakeSystem();
   private final DriverSubsystem tank = new DriverSubsystem();
   private final SlewRateLimiter linearLimiter = new SlewRateLimiter(3.0);
   private final SlewRateLimiter angularLimiter = new SlewRateLimiter(2.0);
@@ -81,46 +82,56 @@ public class RobotContainer {
   SmartDashboard.putData("AutoChooser", autoChooser);
   NamedCommands.registerCommand("Aim", new AimCommand(tank, m_driverController));
   NamedCommands.registerCommand("Shooter", shooter.setStatus(ShooterStatus.SHOOT));
-
+  NamedCommands.registerCommand("Intake", new InstantCommand(() -> intake.setIntakeStatus(IntakeStatus.INTAKE)));
+  NamedCommands.registerCommand("Arm",new InstantCommand(() -> intake.setArmStatus(IntakeSystem.ArmStatus.LOWER)));
   configureBindings();
     }
 
   private void configureBindings(){
     //吸球
-    m_driverController.leftTrigger().whileTrue(
-      m_intake.runEnd(
-        ()->m_intake.runIntake(Constants.IntakeConstants.kIntakeMotorSpeed)
-        ,()-> m_intake.stopIntake())
-    );
+  m_driverController.leftTrigger().whileTrue(
+    new StartEndCommand (
+    () -> intake.setIntakeStatus(IntakeSystem.IntakeStatus.INTAKE),
+    () -> intake.setIntakeStatus(IntakeSystem.IntakeStatus.INTAKESTOP),
+    intake
+    )
+  );
     //按B吐球
-    m_driverController.y().whileTrue(
-      m_intake.runEnd(
-       ()-> m_intake.runIntake(Constants.IntakeConstants.kOutakeMotorSpeed),
-       () -> m_intake.stopIntake())
-    );
+    // m_driverController.y().whileTrue(
+    //   m_intake.runEnd(
+    //    ()-> m_intake.runIntake(Constants.IntakeConstants.kOutakeMotorSpeed),
+    //    () -> m_intake.stopIntake())
+    // );
 
 
     m_driverController.rightTrigger().whileTrue(
-
-      shooter.setStatus(ShooterSystem.ShooterStatus.SHOOT)
+      shooter.run(
+        () -> {
+          shooter.setStatus(ShooterSystem.ShooterStatus.SHOOT);
+          shooter.setAgitatorStatus(ShooterSystem.AgitatorStatus.RUN);
+        },
+        shooter
+      )
     );
-      
     // m_driverController.rightBumper().whileTrue(
     // shooter.setStatus(ShooterSystem.ShooterStatus.SLOW)
     // );
 
     m_driverController.pov(0).whileTrue(
-      m_intake.runEnd(
-        ()-> m_intake.runArm(Constants.IntakeConstants.kArmUpSpeed),
-        ()-> m_intake.stopArm()
-      ) //Arm up
+      new StartEndCommand (
+        () -> intake.setOPArmStatus(IntakeSystem.OPArmStatus.MANUAL),
+        () -> intake.setOPArmStatus(IntakeSystem.OPArmStatus.ARMSTOP),
+        intake
+      )
     );
     m_driverController.pov(180).whileTrue(
-      m_intake.runEnd(
-        ()-> m_intake.runArm(Constants.IntakeConstants.kArmDownSpeed),
-        ()-> m_intake.stopArm()
-      ) //Arm down
+      new StartEndCommand (
+        () -> intake.setOPArmStatus(IntakeSystem.OPArmStatus.Down),
+        () -> intake.setOPArmStatus(IntakeSystem.OPArmStatus.ARMSTOP),
+        intake
+      )
     );
+    
     m_driverController.x().whileTrue(
       new AimCommand(tank, m_driverController)
     );
