@@ -4,6 +4,8 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
+import frc.robot.subsystems.ShooterSystem.ShooterStatus;
+
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
@@ -30,18 +32,18 @@ public class IntakeSystem extends SubsystemBase {
     }
 
     // ===== 2. Arm 狀態機定義 =====
-    public enum ArmStatus {
-        STOW(0.0, 0.0),                     // 靜止收回 (不給速，不計時)
-        LOWER(Constants.IntakeConstants.kArmDownSpeed, 0.8);                  // 定時下降 (-0.2速度，跑1.2秒)
+    // public enum ArmStatus {
+    //     STOW(0.0, 0.0),                     // 靜止收回 (不給速，不計時)
+    //     LOWER(Constants.IntakeConstants.kArmDownSpeed, 0.8);                  // 定時下降 (-0.2速度，跑1.2秒)
        
-        public final double speed;
-        public final double durationSeconds;
+    //     public final double speed;
+    //     public final double durationSeconds;
 
-        ArmStatus(double speed, double durationSeconds) {
-            this.speed = speed;
-            this.durationSeconds = durationSeconds;
-        }
-    }
+    //     ArmStatus(double speed, double durationSeconds) {
+    //         this.speed = speed;
+    //         this.durationSeconds = durationSeconds;
+    //     }
+    // }
     public enum OPArmStatus {
         MANUAL(Constants.IntakeConstants.kArmUpSpeed),
         ARMSTOP(0.0),
@@ -55,7 +57,7 @@ public class IntakeSystem extends SubsystemBase {
     }
     // 當前狀態暫存變數
     private IntakeStatus currentIntakeState = IntakeStatus.INTAKESTOP;
-    private ArmStatus currentArmState = ArmStatus.STOW;
+    // private ArmStatus currentArmState = ArmStatus.STOW;
     private OPArmStatus currentOPArmStatus = OPArmStatus.ARMSTOP;
 
     public IntakeSystem() {
@@ -93,19 +95,19 @@ public class IntakeSystem extends SubsystemBase {
     }
 
     // ===== Arm 狀態控制方法 =====
-    public void setArmStatus(ArmStatus status) {
-        if (this.currentArmState != status) {
-            this.currentArmState = status;
-            stateTimer.reset(); // 關鍵：切換為定時狀態時重置計時器
-        }
-    }
+    // public void setArmStatus(ArmStatus status) {
+    //     if (this.currentArmState != status) {
+    //         this.currentArmState = status;
+    //         stateTimer.reset(); // 關鍵：切換為定時狀態時重置計時器
+    //     }
+    // }
 
-    public ArmStatus getArmStatus() {
-        return this.currentArmState;
-    }
+    // public ArmStatus getArmStatus() {
+    //     return this.currentArmState;
+    // }
 
-    public void setOPArmStatus(OPArmStatus status) {
-        this.currentOPArmStatus = status;
+    public void setOPArmStatus(OPArmStatus armStatus) {
+        this.currentOPArmStatus = armStatus;
     }
 
     public OPArmStatus getOPArmStatus() {
@@ -124,19 +126,19 @@ public class IntakeSystem extends SubsystemBase {
         }
 
         // ===== 執行 Arm 狀態機 =====
-        switch (currentArmState) {
-            case STOW:
-                armLdMotor.set(ArmStatus.STOW.speed);
-                break;
+        // switch (currentArmState) {
+        //     case STOW:
+        //         armLdMotor.set(ArmStatus.STOW.speed);
+        //         break;
 
-            case LOWER:
-                if (stateTimer.get() < ArmStatus.LOWER.durationSeconds) {
-                    armLdMotor.set(ArmStatus.LOWER.speed);
-                } else {
-                    setArmStatus(ArmStatus.STOW); // 時間到，自動切回靜止
-                }
-                break;
-        }
+        //     case LOWER:
+        //         if (stateTimer.get() < ArmStatus.LOWER.durationSeconds) {
+        //             armLdMotor.set(ArmStatus.LOWER.speed);
+        //         } else {
+        //             setArmStatus(ArmStatus.STOW); // 時間到，自動切回靜止
+        //         }
+        //         break;
+        // }
         switch (currentOPArmStatus) {
             case ARMSTOP:
                 armLdMotor.set(0.0);
@@ -151,6 +153,17 @@ public class IntakeSystem extends SubsystemBase {
             default:
                 armLdMotor.set(0.0);
         }
+        
+   
+
+
+    }
+
+    public Command setStatus(OPArmStatus status) {
+        return runEnd(
+            () -> this.setOPArmStatus(status),
+            () -> this.setOPArmStatus(OPArmStatus.ARMSTOP)
+        );
     }
 }
 

@@ -5,9 +5,34 @@
     "data": {
       "commands": [
         {
+          "type": "race",
+          "data": {
+            "commands": [
+              {
+                "type": "wait",
+                "data": {
+                  "waitTime": 0.5
+                }
+              },
+              {
+                "type": "named",
+                "data": {
+                  "name": "Arm"
+                }
+              }
+            ]
+          }
+        },
+        {
           "type": "path",
           "data": {
-            "pathName": "Left Depo_B"
+            "pathName": "Right Path_1"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Right Path_2"
           }
         },
         {
@@ -43,6 +68,12 @@
                 "type": "named",
                 "data": {
                   "name": "Shooter"
+                }
+              },
+              {
+                "type": "named",
+                "data": {
+                  "name": "Agitator"
                 }
               }
             ]

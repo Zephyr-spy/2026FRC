@@ -8,6 +8,7 @@ import frc.robot.AimPID.AimCommand;
 import frc.robot.subsystems.IntakeSystem;
 import frc.robot.subsystems.ShooterSystem;
 import frc.robot.subsystems.IntakeSystem.IntakeStatus;
+import frc.robot.subsystems.IntakeSystem.OPArmStatus;
 import frc.robot.subsystems.ShooterSystem.ShooterStatus;
 import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -20,8 +21,11 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 // import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
+import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
+import edu.wpi.first.wpilibj2.command.ParallelDeadlineGroup;
 import edu.wpi.first.wpilibj2.command.RunCommand;
 import edu.wpi.first.wpilibj2.command.StartEndCommand;
+import edu.wpi.first.wpilibj2.command.WaitCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 
 import java.util.concurrent.Delayed;
@@ -57,6 +61,11 @@ public class RobotContainer {
   private final CommandXboxController m_driverController = new CommandXboxController(0);  
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
+    NamedCommands.registerCommand("Aim", new AimCommand(tank, m_driverController));
+    NamedCommands.registerCommand("Shooter", shooter.shooterCommand(ShooterStatus.SHOOT));
+    // NamedCommands.registerCommand("Agitator", shooter.setAgitatorStatus(AgitatorStatus.RUN));
+    NamedCommands.registerCommand("Intake", new InstantCommand(() -> intake.setIntakeStatus(IntakeStatus.INTAKE)));
+    NamedCommands.registerCommand("Arm", intake.setStatus(OPArmStatus.Down));
     // Configure the trigger bindings
     tank.setDefaultCommand(
       new RunCommand(
@@ -77,13 +86,12 @@ public class RobotContainer {
       tank
     )
   );
-  shooter.setDefaultCommand(shooter.setStatus(ShooterStatus.STOP));
+  shooter.setDefaultCommand(shooter.shooterCommand(ShooterStatus.STOP));
   this.autoChooser = AutoBuilder.buildAutoChooser();
   SmartDashboard.putData("AutoChooser", autoChooser);
-  NamedCommands.registerCommand("Aim", new AimCommand(tank, m_driverController));
-  NamedCommands.registerCommand("Shooter", shooter.setStatus(ShooterStatus.SHOOT));
-  NamedCommands.registerCommand("Intake", new InstantCommand(() -> intake.setIntakeStatus(IntakeStatus.INTAKE)));
-  NamedCommands.registerCommand("Arm",new InstantCommand(() -> intake.setArmStatus(IntakeSystem.ArmStatus.LOWER)));
+  
+
+
   configureBindings();
     }
 
@@ -95,6 +103,7 @@ public class RobotContainer {
     () -> intake.setIntakeStatus(IntakeSystem.IntakeStatus.INTAKESTOP),
     intake
     )
+
   );
     //按B吐球
     // m_driverController.y().whileTrue(
@@ -105,12 +114,8 @@ public class RobotContainer {
 
 
     m_driverController.rightTrigger().whileTrue(
-      shooter.run(
-        () -> {
-          shooter.setStatus(ShooterSystem.ShooterStatus.SHOOT);
-          shooter.setAgitatorStatus(ShooterSystem.AgitatorStatus.RUN);
-        }
-      )
+      shooter.shooterCommand(ShooterStatus.SHOOT)
+
     );
     // m_driverController.rightBumper().whileTrue(
     // shooter.setStatus(ShooterSystem.ShooterStatus.SLOW)
@@ -124,11 +129,7 @@ public class RobotContainer {
       )
     );
     m_driverController.pov(180).whileTrue(
-      new StartEndCommand (
-        () -> intake.setOPArmStatus(IntakeSystem.OPArmStatus.Down),
-        () -> intake.setOPArmStatus(IntakeSystem.OPArmStatus.ARMSTOP),
-        intake
-      )
+      intake.setStatus(OPArmStatus.Down)
     );
     
     m_driverController.x().whileTrue(
@@ -137,34 +138,21 @@ public class RobotContainer {
 
     m_driverController.a().onTrue(
       new InstantCommand(
-        () -> tank.resetOdometry(new Pose2d(12.925, 4.03, Rotation2d.k180deg)),
-        tank
-      )
-    );
-
-    m_driverController.y().onTrue(
-      new InstantCommand(
         () -> {
           Pose2d point = null;
           var alliance = DriverStation.getAlliance().orElse(DriverStation.Alliance.Red);
           if (alliance == DriverStation.Alliance.Blue) {
-            point = new Pose2d(4.9,4.03,Rotation2d.k180deg); // Blue
+            point = new Pose2d(0.435,0.475,Rotation2d.kZero); // Blue
           } else {
-            point = new Pose2d(12.9, 4.03, Rotation2d.k180deg); // Red
+            point = new Pose2d(16.105, 7.73, Rotation2d.k180deg); // Red
           }
           tank.resetOdometry(point);
         },
         tank
       )
     );
-    
-    m_driverController.b().whileTrue(
-      new RunCommand(
-        () -> tank.drive(new ChassisSpeeds(0.0, 0.0, 0.4)),
-        tank
-      )
-    );
-  }
+
+    }
 
   public Command getAutonomousCommand(){
     return autoChooser.getSelected();
