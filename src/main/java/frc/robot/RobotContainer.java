@@ -4,157 +4,128 @@
 
 package frc.robot;
 
-import frc.robot.AimPID.AimCommand;
-import frc.robot.subsystems.IntakeSystem;
-import frc.robot.subsystems.ShooterSystem;
-import frc.robot.subsystems.IntakeSystem.IntakeStatus;
-import frc.robot.subsystems.IntakeSystem.OPArmStatus;
-import frc.robot.subsystems.ShooterSystem.ShooterStatus;
-import edu.wpi.first.math.filter.SlewRateLimiter;
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.controller.PIDController;
+import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.trajectory.Trajectory;
+import edu.wpi.first.math.trajectory.TrajectoryConfig;
+import edu.wpi.first.math.trajectory.TrajectoryGenerator;
 import edu.wpi.first.wpilibj.XboxController;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-// import edu.wpi.first.wpilibj.XboxController;
+import edu.wpi.first.wpilibj.PS4Controller.Button;
+import frc.robot.Constants.AutoConstants;
+import frc.robot.Constants.DriveConstants;
+import frc.robot.Constants.OIConstants;
+import frc.robot.subsystems.DriveSubsystem;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
-import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
-import edu.wpi.first.wpilibj2.command.ParallelDeadlineGroup;
 import edu.wpi.first.wpilibj2.command.RunCommand;
-import edu.wpi.first.wpilibj2.command.StartEndCommand;
-import edu.wpi.first.wpilibj2.command.WaitCommand;
-import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+import edu.wpi.first.wpilibj2.command.SwerveControllerCommand;
+import edu.wpi.first.wpilibj2.command.button.JoystickButton;
+import java.util.List;
 
-import java.util.concurrent.Delayed;
-
-import com.pathplanner.lib.auto.AutoBuilder;
-import com.pathplanner.lib.auto.NamedCommands;
-
-import edu.wpi.first.math.MathUtil;
-// import edu.wpi.first.math.kinematics.ChassisSpeeds;
-// import edu.wpi.first.math.kinematics.DifferentialDriveWheelPositions;
-// import edu.wpi.first.math.kinematics.DifferentialDriveWheelSpeeds;
-// import edu.wpi.first.wpilibj.DriverStation;
-
-
-/**
- * This class is where the bulk of the robot should be declared. Since Command-based is a
+/*
+ * This class is where the bulk of the robot should be declared.  Since Command-based is a
  * "declarative" paradigm, very little robot logic should actually be handled in the {@link Robot}
- * periodic methods (other than the scheduler calls). Instead, the structure of the robot (including
- * subsystems, commands, and trigger mappings) should be declared here.
+ * periodic methods (other than the scheduler calls).  Instead, the structure of the robot
+ * (including subsystems, commands, and button mappings) should be declared here.
  */
 public class RobotContainer {
-  // private final DriverSubsystem m_driverSystem = new DriverSubsystem();
-  private final IntakeSystem intake = new IntakeSystem();
-  private final DriverSubsystem tank = new DriverSubsystem();
-  private final SlewRateLimiter linearLimiter = new SlewRateLimiter(3.0);
-  private final SlewRateLimiter angularLimiter = new SlewRateLimiter(2.0);
-  
-  private final SendableChooser<Command> autoChooser;
-  private final ShooterSystem shooter = new ShooterSystem(
-    () -> tank.getTargetDistanse()
-  );
-  
-  private final CommandXboxController m_driverController = new CommandXboxController(0);  
-  /** The container for the robot. Contains subsystems, OI devices, and commands. */
+  // The robot's subsystems
+  private final DriveSubsystem m_robotDrive = new DriveSubsystem();
+
+  // The driver's controller
+  XboxController m_driverController = new XboxController(OIConstants.kDriverControllerPort);
+
+  /**
+   * The container for the robot. Contains subsystems, OI devices, and commands.
+   */
   public RobotContainer() {
-    NamedCommands.registerCommand("Aim", new AimCommand(tank, m_driverController));
-    NamedCommands.registerCommand("Shooter", shooter.shooterCommand(ShooterStatus.SHOOT));
-    // NamedCommands.registerCommand("Agitator", shooter.setAgitatorStatus(AgitatorStatus.RUN));
-    NamedCommands.registerCommand("Intake", new InstantCommand(() -> intake.setIntakeStatus(IntakeStatus.INTAKE)));
-    NamedCommands.registerCommand("Arm", intake.setStatus(OPArmStatus.Down));
-    // Configure the trigger bindings
-    tank.setDefaultCommand(
-      new RunCommand(
-        () -> tank.drive(
-          -Constants.DriveConstants.kNoramlLinearVelocityScale * linearLimiter.calculate(
-            MathUtil.applyDeadband(
-              m_driverController.getLeftY(),
-              Constants.OIConstants.kDeadZone
-            )
-        ),
-          -Constants.DriveConstants.kNoramlAngularVelocityScale * angularLimiter.calculate(
-            MathUtil.applyDeadband(
-              m_driverController.getRightX(),
-              Constants.OIConstants.kDeadZone
-            )
-          )
-      ),
-      tank
-    )
-  );
-  shooter.setDefaultCommand(shooter.shooterCommand(ShooterStatus.STOP));
-  this.autoChooser = AutoBuilder.buildAutoChooser();
-  SmartDashboard.putData("AutoChooser", autoChooser);
-  
+    // Configure the button bindings
+    configureButtonBindings();
 
+    // Configure default commands
+    m_robotDrive.setDefaultCommand(
+        // The left stick controls translation of the robot.
+        // Turning is controlled by the X axis of the right stick.
+        new RunCommand(
+            () -> m_robotDrive.drive(
+                -MathUtil.applyDeadband(m_driverController.getLeftY(), OIConstants.kDriveDeadband)
+                    * OIConstants.kForwardSpeedScale,
+                -MathUtil.applyDeadband(m_driverController.getLeftX(), OIConstants.kDriveDeadband)
+                    * OIConstants.kStrafeSpeedScale,
+                -MathUtil.applyDeadband(m_driverController.getRightX(), OIConstants.kDriveDeadband)
+                    * OIConstants.kRotationSpeedScale,
+                true),
+            m_robotDrive));
+  }
 
-  configureBindings();
-    }
+  /**
+   * Use this method to define your button->command mappings. Buttons can be
+   * created by
+   * instantiating a {@link edu.wpi.first.wpilibj.GenericHID} or one of its
+   * subclasses ({@link
+   * edu.wpi.first.wpilibj.Joystick} or {@link XboxController}), and then calling
+   * passing it to a
+   * {@link JoystickButton}.
+   */
+  private void configureButtonBindings() {
+    new JoystickButton(m_driverController, Button.kR1.value)
+        .whileTrue(new RunCommand(
+            () -> m_robotDrive.setX(),
+            m_robotDrive));
 
-  private void configureBindings(){
-    //吸球
-  m_driverController.leftTrigger().whileTrue(
-    new StartEndCommand (
-    () -> intake.setIntakeStatus(IntakeSystem.IntakeStatus.INTAKE),
-    () -> intake.setIntakeStatus(IntakeSystem.IntakeStatus.INTAKESTOP),
-    intake
-    )
+    new JoystickButton(m_driverController, XboxController.Button.kStart.value)
+        .onTrue(new InstantCommand(
+            () -> m_robotDrive.zeroHeading(),
+            m_robotDrive));
+  }
 
-  );
-    //按B吐球
-    // m_driverController.y().whileTrue(
-    //   m_intake.runEnd(
-    //    ()-> m_intake.runIntake(Constants.IntakeConstants.kOutakeMotorSpeed),
-    //    () -> m_intake.stopIntake())
-    // );
+  /**
+   * Use this to pass the autonomous command to the main {@link Robot} class.
+   *
+   * @return the command to run in autonomous
+   */
+  public Command getAutonomousCommand() {
+    // Create config for trajectory
+    TrajectoryConfig config = new TrajectoryConfig(
+        AutoConstants.kMaxSpeedMetersPerSecond,
+        AutoConstants.kMaxAccelerationMetersPerSecondSquared)
+        // Add kinematics to ensure max speed is actually obeyed
+        .setKinematics(DriveConstants.kDriveKinematics);
 
+    // An example trajectory to follow. All units in meters.
+    Trajectory exampleTrajectory = TrajectoryGenerator.generateTrajectory(
+        // Start at the origin facing the +X direction
+        new Pose2d(0, 0, new Rotation2d(0)),
+        // Pass through these two interior waypoints, making an 's' curve path
+        List.of(new Translation2d(1, 1), new Translation2d(2, -1)),
+        // End 3 meters straight ahead of where we started, facing forward
+        new Pose2d(3, 0, new Rotation2d(0)),
+        config);
 
-    m_driverController.rightTrigger().whileTrue(
-      shooter.shooterCommand(ShooterStatus.SHOOT)
+    var thetaController = new ProfiledPIDController(
+        AutoConstants.kPThetaController, 0, 0, AutoConstants.kThetaControllerConstraints);
+    thetaController.enableContinuousInput(-Math.PI, Math.PI);
 
-    );
-    // m_driverController.rightBumper().whileTrue(
-    // shooter.setStatus(ShooterSystem.ShooterStatus.SLOW)
-    // );
+    SwerveControllerCommand swerveControllerCommand = new SwerveControllerCommand(
+        exampleTrajectory,
+        m_robotDrive::getPose, // Functional interface to feed supplier
+        DriveConstants.kDriveKinematics,
 
-    m_driverController.pov(0).whileTrue(
-      new StartEndCommand (
-        () -> intake.setOPArmStatus(IntakeSystem.OPArmStatus.MANUAL),
-        () -> intake.setOPArmStatus(IntakeSystem.OPArmStatus.ARMSTOP),
-        intake
-      )
-    );
-    m_driverController.pov(180).whileTrue(
-      intake.setStatus(OPArmStatus.Down)
-    );
-    
-    m_driverController.x().whileTrue(
-      new AimCommand(tank, m_driverController)
-    );
+        // Position controllers
+        new PIDController(AutoConstants.kPXController, 0, 0),
+        new PIDController(AutoConstants.kPYController, 0, 0),
+        thetaController,
+        m_robotDrive::setModuleStates,
+        m_robotDrive);
 
-    m_driverController.a().onTrue(
-      new InstantCommand(
-        () -> {
-          Pose2d point = null;
-          var alliance = DriverStation.getAlliance().orElse(DriverStation.Alliance.Red);
-          if (alliance == DriverStation.Alliance.Blue) {
-            point = new Pose2d(0.435,0.475,Rotation2d.kZero); // Blue
-          } else {
-            point = new Pose2d(16.105, 7.73, Rotation2d.k180deg); // Red
-          }
-          tank.resetOdometry(point);
-        },
-        tank
-      )
-    );
+    // Reset odometry to the starting pose of the trajectory.
+    m_robotDrive.resetOdometry(exampleTrajectory.getInitialPose());
 
-    }
-
-  public Command getAutonomousCommand(){
-    return autoChooser.getSelected();
+    // Run path following command, then stop at the end.
+    return swerveControllerCommand.andThen(() -> m_robotDrive.drive(0, 0, 0, false));
   }
 }
