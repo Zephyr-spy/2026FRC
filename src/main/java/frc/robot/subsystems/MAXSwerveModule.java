@@ -5,8 +5,6 @@
 package frc.robot.subsystems;
 
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 
@@ -21,6 +19,8 @@ import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 
 import frc.robot.Configs;
+import com.revrobotics.REVLibError;
+import frc.robot.subsystems.drive.DriveIO.DriveIOInputs;
 
 public class MAXSwerveModule {
   private final SparkMax m_drivingSpark;
@@ -37,6 +37,10 @@ public class MAXSwerveModule {
   private boolean m_hasTarget = false;
   private double m_driveTarget = 0;
   private double m_turnTarget = 0;
+  private String driveInitStatus;
+  private String turnInitStatus;
+  private String driveCommandStatus = "尚未命令";
+  private String turnCommandStatus = "尚未命令";
 
   /**
    * Constructs a MAXSwerveModule and configures the driving and turning motor,
@@ -59,13 +63,9 @@ public class MAXSwerveModule {
     // applying the configuration to bring the SPARK to a known good state. Persist
     // the settings to the SPARK to avoid losing them on a power cycle.
     // Copy the common settings so this module's direction cannot affect another module.
-    SparkMaxConfig drivingConfig = new SparkMaxConfig();
-    drivingConfig.apply(Configs.MAXSwerveModule.drivingConfig);
-    drivingConfig.inverted(drivingInverted);
-    m_drivingSpark.configure(drivingConfig, ResetMode.kResetSafeParameters,
-        PersistMode.kPersistParameters);
-    m_turningSpark.configure(Configs.MAXSwerveModule.turningConfig, ResetMode.kResetSafeParameters,
-        PersistMode.kPersistParameters);
+    SparkMaxConfig drivingConfig = createDrivingConfig(drivingInverted);
+    driveInitStatus = configureMotor(m_drivingSpark, drivingConfig);
+    turnInitStatus = configureMotor(m_turningSpark, Configs.MAXSwerveModule.turningConfig);
 
     m_chassisAngularOffset = chassisAngularOffset;
     m_desiredState.angle = new Rotation2d(m_turningEncoder.getPosition());
@@ -115,8 +115,8 @@ public class MAXSwerveModule {
     m_turnTarget = correctedDesiredState.angle.getRadians();
 
     // Command driving and turning SPARKS towards their respective setpoints.
-    m_drivingClosedLoopController.setSetpoint(correctedDesiredState.speedMetersPerSecond, ControlType.kVelocity);
-    m_turningClosedLoopController.setSetpoint(correctedDesiredState.angle.getRadians(), ControlType.kPosition);
+    driveCommandStatus = m_drivingClosedLoopController.setSetpoint(correctedDesiredState.speedMetersPerSecond, ControlType.kVelocity).name();
+    turnCommandStatus = m_turningClosedLoopController.setSetpoint(correctedDesiredState.angle.getRadians(), ControlType.kPosition).name();
 
     m_desiredState = desiredState;
   }
@@ -126,48 +126,72 @@ public class MAXSwerveModule {
     m_drivingEncoder.setPosition(0);
   }
 
-  /** Read-only diagnostics for Elastic, using the same units as the control loop. */
-  public void publishTelemetry(String moduleName) {
-    String root = "Swerve/" + moduleName;
-    String drive = root + "/Drive/";
-    String turn = root + "/Turn/";
-    publishMotorTelemetry(drive, m_drivingSpark);
-    publishMotorTelemetry(turn, m_turningSpark);
-
-    SmartDashboard.putNumber(drive + "Position m", m_drivingEncoder.getPosition());
-    SmartDashboard.putString(drive + "Position Read Status", m_drivingSpark.getLastError().name());
-    SmartDashboard.putNumber(drive + "Velocity mps", m_drivingEncoder.getVelocity());
-    SmartDashboard.putString(drive + "Velocity Read Status", m_drivingSpark.getLastError().name());
-    SmartDashboard.putNumber(drive + "Target mps", m_driveTarget);
-
-    double angle = m_turningEncoder.getPosition();
-    SmartDashboard.putString(turn + "Encoder Read Status", m_turningSpark.getLastError().name());
-    SmartDashboard.putNumber(turn + "Absolute Position deg", Math.toDegrees(angle));
-    SmartDashboard.putNumber(turn + "Chassis Position deg",
-        Math.toDegrees(MathUtil.angleModulus(angle - m_chassisAngularOffset)));
-    SmartDashboard.putNumber(turn + "Target Absolute deg", Math.toDegrees(m_turnTarget));
-    SmartDashboard.putNumber(turn + "Error deg", m_hasTarget
-        ? Math.toDegrees(MathUtil.angleModulus(m_turnTarget - angle)) : 0);
-    SmartDashboard.putBoolean(root + "/Has Command Target", m_hasTarget);
+  /** Each call creates a new config; one wheel's inversion never mutates the shared template. */
+  public static SparkMaxConfig createDrivingConfig(boolean drivingInverted) {
+    SparkMaxConfig drivingConfig = new SparkMaxConfig();
+    drivingConfig.apply(Configs.MAXSwerveModule.drivingConfig);
+    drivingConfig.inverted(drivingInverted);
+    return drivingConfig;
   }
 
-  private static void publishMotorTelemetry(String path, SparkMax motor) {
-    SmartDashboard.putNumber(path + "CAN ID", motor.getDeviceId());
-    double voltage = motor.getBusVoltage();
-    // Read status is not a guaranteed connection indicator; cached CAN data may be stale.
-    SmartDashboard.putString(path + "Voltage Read Status", motor.getLastError().name());
-    SmartDashboard.putNumber(path + "Bus Voltage V", voltage);
-    SmartDashboard.putNumber(path + "Applied Output", motor.getAppliedOutput());
-    SmartDashboard.putNumber(path + "Current A", motor.getOutputCurrent());
-    SmartDashboard.putNumber(path + "Temperature C", motor.getMotorTemperature());
-    var faults = motor.getFaults();
-    var warnings = motor.getWarnings();
-    SmartDashboard.putNumber(path + "Fault Bits", faults.rawBits);
-    SmartDashboard.putNumber(path + "Warning Bits", warnings.rawBits);
-    SmartDashboard.putBoolean(path + "Has Fault", faults.rawBits != 0);
-    SmartDashboard.putBoolean(path + "Sensor Fault", faults.sensor);
-    SmartDashboard.putBoolean(path + "CAN Fault", faults.can);
-    SmartDashboard.putBoolean(path + "Sensor Warning", warnings.sensor);
-    SmartDashboard.putBoolean(path + "Stall Warning", warnings.stall);
+  private static String configureMotor(SparkMax motor, SparkMaxConfig config) {
+    String result = "未設定";
+    for (int attempt = 0; attempt < 3; attempt++) {
+      try {
+        result = motor.configure(config, ResetMode.kResetSafeParameters,
+            PersistMode.kPersistParameters).name();
+        if (result.equals("kOk")) break;
+      } catch (IllegalStateException error) {
+        result = error.getMessage() == null ? error.toString() : error.getMessage();
+      }
+    }
+    return result;
+  }
+
+  public void stop() {
+    m_drivingSpark.stopMotor();
+    m_turningSpark.stopMotor();
+    m_hasTarget = false;
+    m_driveTarget = 0;
+  }
+
+  public boolean readInputs(DriveIOInputs inputs, int module) {
+    int drive = module * 2, turn = drive + 1;
+    inputs.positionsMeters[module] = m_drivingEncoder.getPosition();
+    inputs.positionReadStatus[drive] = m_drivingSpark.getLastError().name();
+    boolean valid = inputs.positionReadStatus[drive].equals("kOk");
+    inputs.velocitiesMps[module] = m_drivingEncoder.getVelocity();
+    inputs.velocityReadStatus[drive] = m_drivingSpark.getLastError().name();
+    valid &= inputs.velocityReadStatus[drive].equals("kOk");
+    inputs.readStatus[drive] = valid ? "kOk" : "行走編碼器讀取失敗";
+    inputs.absoluteAnglesRad[module] = m_turningEncoder.getPosition();
+    inputs.readStatus[turn] = m_turningSpark.getLastError().name();
+    valid &= inputs.readStatus[turn].equals("kOk");
+    inputs.anglesRad[module] = inputs.absoluteAnglesRad[module] - m_chassisAngularOffset;
+    inputs.targetSpeedsMps[module] = m_driveTarget;
+    inputs.targetAbsoluteRad[module] = m_turnTarget;
+    inputs.hasTarget[module] = m_hasTarget;
+    inputs.initStatus[drive] = driveInitStatus;
+    inputs.initStatus[turn] = turnInitStatus;
+    inputs.commandStatus[drive] = driveCommandStatus;
+    inputs.commandStatus[turn] = turnCommandStatus;
+    SparkMax[] motors = {m_drivingSpark, m_turningSpark};
+    for (int i = 0; i < 2; i++) {
+      var motor = motors[i]; int n = drive + i;
+      inputs.voltage[n] = motor.getBusVoltage();
+      inputs.voltageReadStatus[n] = motor.getLastError().name();
+      valid &= inputs.voltageReadStatus[n].equals("kOk");
+      inputs.output[n] = motor.getAppliedOutput();
+      inputs.current[n] = motor.getOutputCurrent();
+      inputs.temperature[n] = motor.getMotorTemperature();
+      inputs.faults[n] = motor.getFaults().rawBits;
+      valid &= motor.getLastError() == REVLibError.kOk;
+      inputs.warnings[n] = motor.getWarnings().rawBits;
+      valid &= inputs.faults[n] == 0;
+    }
+    return valid && driveInitStatus.equals("kOk") && turnInitStatus.equals("kOk")
+        && Double.isFinite(inputs.positionsMeters[module])
+        && Double.isFinite(inputs.velocitiesMps[module])
+        && Double.isFinite(inputs.anglesRad[module]);
   }
 }

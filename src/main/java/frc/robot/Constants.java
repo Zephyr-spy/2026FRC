@@ -5,6 +5,9 @@
 package frc.robot;
 
 import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.apriltag.AprilTagFieldLayout;
+import edu.wpi.first.apriltag.AprilTagFields;
+import frc.robot.config.RobotSettings;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.math.util.Units;
@@ -85,10 +88,8 @@ public final class Constants {
   public static final class OIConstants {
     public static final int kDriverControllerPort = 0;
     public static final double kDriveDeadband = 0.05;
-    // Independent joystick scales after deadband: 0.0 to 1.0 (0.3 = 30%).
-    public static final double kForwardSpeedScale = 0.005;
-    public static final double kStrafeSpeedScale = 0.005;
-    public static final double kRotationSpeedScale = 0.005   ;
+    // 死區之後套用的共用手把倍率：前後、橫移、旋轉一起調整。
+    public static final double kDriverSpeedScale = 0.005;
   }
 
   public static final class AutoConstants {
@@ -109,4 +110,46 @@ public final class Constants {
   public static final class NeoMotorConstants {
     public static final double kFreeSpeedRpm = 5676;
   }
+  // 場地定位、視覺模擬、路徑座標共用 2026 官方場地。
+  public static final AprilTagFieldLayout kAprilTagLayout =
+      AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltWelded);
+    public static final class VisionConstants {
+
+        // Large variance used to downweight unreliable vision measurements
+        public static final double kLargeVariance = 1e6;
+
+        // Standard deviation constants
+        public static final int kMegatag1XStdDevIndex = 0;
+        public static final int kMegatag1YStdDevIndex = 1;
+        public static final int kMegatag1YawStdDevIndex = 5;
+
+        // Validation constants
+        public static final int kExpectedStdDevArrayLength = 12;
+
+        public static final int kMinFiducialCount = 1;
+
+        public static final String kLimelightTableName = RobotSettings.Camera.tableName;
+        public static final double kCameraForwardMeters = RobotSettings.Camera.forwardMeters;
+        public static final double kCameraRightMeters = RobotSettings.Camera.rightMeters;
+        public static final double kCameraHeightMeters = RobotSettings.Camera.heightMeters;
+        public static final double kCameraPitchDegrees = RobotSettings.Camera.pitchDegrees;
+        public static final double kCameraYawDegrees = RobotSettings.Camera.yawDegrees;
+
+        // Team 254 MT1 主分支門檻；單 Tag 失敗時另試歷史航向備援。
+        public static final double kDefaultAmbiguityThreshold = 0.19;
+        public static final double kDefaultYawDiffThreshold = 5.0; // 度。
+        public static final double kTagAreaThresholdForYawCheck = 2.0; // 影像面積百分比。
+        public static final double kTagMinAreaForSingleTagMegatag = 1.0;
+        public static final double kDefaultZThreshold = 0.2; // 公尺。
+        public static final double kDefaultNormThreshold = 1.0; // 距離場地原點，非標籤距離。
+        public static final double kHighYawLookbackSeconds = 0.3;
+        public static final double kMaxVisionYawRateRadiansPerSecond = 5.0; // 僅限 gyro 備援。
+
+        // 量測時間統一使用 FPGA 秒（replay 使用錄製時基），不做 CTRE 專用轉換。
+        public static final double kMaxMeasurementAgeSeconds = 0.50;
+        public static final double kFutureTimestampToleranceSeconds = 0.05;
+
+
+    }
+
 }

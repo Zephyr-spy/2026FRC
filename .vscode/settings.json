@@ -1,5 +1,6 @@
 {
-  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.configuration.updateBuildConfiguration": "interactive",
+  "java.autobuild.enabled": false,
   "java.server.launchMode": "Standard",
   "files.exclude": {
     "**/.git": true,
